@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Hackathon OS</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- AUTH VIEW -->
+        <div id="auth-section" class="card auth-box">
+            <h1>⚡ Hackathon OS</h1>
+            <p>Unified Portal for Organizers, Hackers, & Judges</p>
+            
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+                <button class="tab-btn" onclick="switchAuthTab('signup')">Sign Up</button>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="input-group"><label>Email</label><input type="email" id="login-email" required></div>
+                <div class="input-group"><label>Password</label><input type="password" id="login-password" required></div>
+                <button type="submit" class="btn">Login</button>
+            </form>
+
+            <form id="signup-form" class="hidden" onsubmit="handleSignup(event)">
+                <div class="input-group"><label>Full Name</label><input type="text" id="signup-name" required></div>
+                <div class="input-group"><label>Email</label><input type="email" id="signup-email" required></div>
+                <div class="input-group"><label>Password</label><input type="password" id="signup-password" required></div>
+                <div class="input-group">
+                    <label>Role</label>
+                    <select id="signup-role">
+                        <option value="hacker">Hacker / Participant</option>
+                        <option value="organizer">Organizer</option>
+                        <option value="judge">Judge</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Create Account</button>
+            </form>
+            <p id="auth-msg" class="msg"></p>
+        </div>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard-section" class="hidden">
+            <nav class="navbar">
+                <h2 id="nav-title">🌐 Hackathon Dashboard</h2>
+                <div class="user-info">
+                    <span id="user-badge-role"></span>
+                    <button class="btn-secondary" onclick="logout()">Logout</button>
+                </div>
+            </nav>
+
+            <!-- Event Selector -->
+            <div class="card event-banner">
+                <label><strong>Active Event:</strong></label>
+                <select id="global-event-select" onchange="loadEventData()"></select>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="dash-tabs">
+                <button class="dash-tab active" onclick="switchDashTab('tracks')">Tracks & Seats</button>
+                <button class="dash-tab" onclick="switchDashTab('team')">Team Matcher</button>
+                <button class="dash-tab" onclick="switchDashTab('submit')">Project Submission</button>
+                <button class="dash-tab" onclick="switchDashTab('leaderboard')">Leaderboard</button>
+                <button id="tab-org-btn" class="dash-tab hidden" onclick="switchDashTab('organizer')">Organizer Panel</button>
+                <button id="tab-judge-btn" class="dash-tab hidden" onclick="switchDashTab('judge')">Judge Panel</button>
+            </div>
+
+            <!-- Tab 1: Tracks -->
+            <div id="tab-tracks" class="tab-content card">
+                <h3>Available Tracks & Workshops</h3>
+                <div id="tracks-grid" class="grid"></div>
+                <h4 style="margin-top:20px;">Your Registered Seats</h4>
+                <div id="my-registrations" class="list-box"></div>
+            </div>
+
+            <!-- Tab 2: Team Matcher -->
+            <div id="tab-team" class="tab-content card hidden">
+                <h3>Find Teammates & Post Openings</h3>
+                <form id="team-form" onsubmit="postTeam(event)">
+                    <div class="input-group"><label>Looking For (e.g., UI/UX Designer, Frontend dev)</label><input type="text" id="team-role" required></div>
+                    <div class="input-group"><label>Contact (Discord / Telegram / Email)</label><input type="text" id="team-contact" required></div>
+                    <div class="input-group"><label>Project Pitch / Description</label><input type="text" id="team-desc" required></div>
+                    <button type="submit" class="btn">Post Opening</button>
+                </form>
+                <h4 style="margin-top:20px;">Open Team Listings</h4>
+                <div id="team-listings" class="grid"></div>
+            </div>
+
+            <!-- Tab 3: Submissions -->
+            <div id="tab-submit" class="tab-content card hidden">
+                <h3>Submit Your Hackathon Project</h3>
+                <form id="sub-form" onsubmit="submitProject(event)">
+                    <div class="input-group"><label>Team Name</label><input type="text" id="sub-teamname" required></div>
+                    <div class="input-group"><label>GitHub Repository URL</label><input type="url" id="sub-github" required></div>
+                    <div class="input-group"><label>Live Demo / Video URL</label><input type="url" id="sub-demo" required></div>
+                    <div class="input-group"><label>Tech Stack (e.g., React, Node.js, AI)</label><input type="text" id="sub-stack" required></div>
+                    <button type="submit" class="btn">Submit Project</button>
+                </form>
+            </div>
+
+            <!-- Tab 4: Leaderboard -->
+            <div id="tab-leaderboard" class="tab-content card hidden">
+                <h3>Live Hackathon Leaderboard</h3>
+                <div id="leaderboard-list"></div>
+            </div>
+
+            <!-- Tab 5: Organizer Panel -->
+            <div id="tab-organizer" class="tab-content card hidden">
+                <h3>Organizer Control Hub</h3>
+                <div class="org-sections">
+                    <form onsubmit="createEvent(event)">
+                        <h4>Create New Hackathon Event</h4>
+                        <div class="input-group"><label>Event Title</label><input type="text" id="new-event-title" required></div>
+                        <div class="input-group"><label>Organization Name</label><input type="text" id="new-event-org" required></div>
+                        <div class="input-group"><label>Date</label><input type="date" id="new-event-date" required></div>
+                        <button type="submit" class="btn">Publish Event</button>
+                    </form>
+                    <form onsubmit="createTrack(event)" style="margin-top:20px;">
+                        <h4>Add Track to Active Event</h4>
+                        <div class="input-group"><label>Track Name</label><input type="text" id="new-track-name" required></div>
+                        <div class="input-group"><label>Capacity</label><input type="number" id="new-track-cap" required></div>
+                        <button type="submit" class="btn">Add Track</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tab 6: Judge Panel -->
+            <div id="tab-judge" class="tab-content card hidden">
+                <h3>Judge Scoring Panel</h3>
+                <div id="judge-submissions-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentEventId = 1;
+
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('signup-form').classList.toggle('hidden', tab !== 'signup');
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const res = await fetch('http://localhost:3000/api/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('signup-name').value,
+                    email: document.getElementById('signup-email').value,
+                    password: document.getElementById('signup-password').value,
+                    role: document.getElementById('signup-role').value
+                })
+            });
+            const data = await res.json();
+            document.getElementById('auth-msg').textContent = data.message;
+            document.getElementById('auth-msg').className = data.success ? 'msg success' : 'msg error';
+            if(data.success) switchAuthTab('login');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const res = await fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: document.getElementById('login-email').value,
+                    password: document.getElementById('login-password').value
+                })
+            });
+            const data = await res.json();
+            if(data.success) {
+                currentUser = data.user;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('dashboard-section').classList.remove('hidden');
+                document.getElementById('user-badge-role').textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+                
+                if(currentUser.role === 'organizer') document.getElementById('tab-org-btn').classList.remove('hidden');
+                if(currentUser.role === 'judge') document.getElementById('tab-judge-btn').classList.remove('hidden');
+
+                loadEventsDropdown();
+            } else {
+                document.getElementById('auth-msg').textContent = data.message;
+                document.getElementById('auth-msg').className = 'msg error';
+            }
+        }
+
+        function logout() { location.reload(); }
+
+        async function loadEventsDropdown() {
+            const res = await fetch('http://localhost:3000/api/events');
+            const events = await res.json();
+            const select = document.getElementById('global-event-select');
+            select.innerHTML = events.map(ev => `<option value="${ev.id}">${ev.title} (${ev.org})</option>`).join('');
+            loadEventData();
+        }
+
+        function loadEventData() {
+            currentEventId = document.getElementById('global-event-select').value;
+            fetchTracks();
+            fetchTeamPosts();
+            fetchLeaderboard();
+            if(currentUser.role === 'judge') fetchJudgeSubmissions();
+        }
+
+        function switchDashTab(tabName) {
+            document.querySelectorAll('.dash-tab').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            ['tracks', 'team', 'submit', 'leaderboard', 'organizer', 'judge'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+            });
+        }
+
+        async function fetchTracks() {
+            const res = await fetch(`http://localhost:3000/api/events/${currentEventId}/tracks`);
+            const tracks = await res.json();
+            document.getElementById('tracks-grid').innerHTML = tracks.map(t => {
+                const left = t.capacity - t.registeredCount;
+                return `<div class="sub-box">
+                    <h4>${t.name}</h4>
+                    <p>Seats Left: <span class="badge ${left === 0 ? 'red' : 'green'}">${left} / ${t.capacity}</span></p>
+                    <button class="btn-sm" ${left === 0 ? 'disabled' : ''} onclick="bookTrack(${t.id})">Book Seat</button>
+                </div>`;
+            }).join('');
+
+            const resB = await fetch(`http://localhost:3000/api/my-bookings/${currentUser.email}`);
+            const bookings = await resB.json();
+            document.getElementById('my-registrations').innerHTML = bookings.length ? bookings.map(b => `<div class="item-pill">✅ ${b.trackName}</div>`).join('') : '<p class="empty">No active bookings.</p>';
+        }
+
+        async function bookTrack(trackId) {
+            const res = await fetch('http://localhost:3000/api/register-track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: currentUser.email, trackId, eventId: currentEventId })
+            });
+            const data = await res.json();
+            if(data.success) fetchTracks(); else alert(data.message);
+        }
+
+        async function fetchTeamPosts() {
+            const res = await fetch(`http://localhost:3000/api/teams/${currentEventId}`);
+            const posts = await res.json();
+            document.getElementById('team-listings').innerHTML = posts.length ? posts.map(p => `
+                <div class="sub-box">
+                    <h4>Looking for: ${p.roleNeeded}</h4>
+                    <p>${p.description}</p>
+                    <p><strong>Contact:</strong> ${p.contact} (by ${p.author})</p>
+                </div>
+            `).join('') : '<p class="empty">No open listings.</p>';
+        }
+
+        async function postTeam(e) {
+            e.preventDefault();
+            await fetch('http://localhost:3000/api/teams', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    eventId: currentEventId,
+                    author: currentUser.name,
+                    roleNeeded: document.getElementById('team-role').value,
+                    contact: document.getElementById('team-contact').value,
+                    description: document.getElementById('team-desc').value
+                })
+            });
+            document.getElementById('team-form').reset();
+            fetchTeamPosts();
+        }
+
+        async function submitProject(e) {
+            e.preventDefault();
+            const res = await fetch('http://localhost:3000/api/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    eventId: currentEventId,
+                    teamName: document.getElementById('sub-teamname').value,
+                    githubUrl: document.getElementById('sub-github').value,
+                    demoUrl: document.getElementById('sub-demo').value,
+                    techStack: document.getElementById('sub-stack').value,
+                    submittedBy: currentUser.email
+                })
+            });
+            const data = await res.json();
+            alert(data.message);
+            document.getElementById('sub-form').reset();
+            fetchLeaderboard();
+        }
+
+        async function fetchLeaderboard() {
+            const res = await fetch(`http://localhost:3000/api/leaderboard/${currentEventId}`);
+            const lb = await res.json();
+            document.getElementById('leaderboard-list').innerHTML = lb.length ? lb.map((s, index) => `
+                <div class="sub-box flex-row">
+                    <div>#${index+1} <strong>${s.teamName}</strong> (${s.techStack})</div>
+                    <div>Score: <strong>${s.avgScore.toFixed(1)} / 20</strong></div>
+                </div>
+            `).join('') : '<p class="empty">No submissions yet.</p>';
+        }
+
+        async function createEvent(e) {
+            e.preventDefault();
+            await fetch('http://localhost:3000/api/events', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('new-event-title').value,
+                    org: document.getElementById('new-event-org').value,
+                    date: document.getElementById('new-event-date').value
+                })
+            });
+            alert('Event published successfully!');
+            loadEventsDropdown();
+        }
+
+        async function createTrack(e) {
+            e.preventDefault();
+            await fetch('http://localhost:3000/api/tracks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    eventId: currentEventId,
+                    name: document.getElementById('new-track-name').value,
+                    capacity: document.getElementById('new-track-cap').value
+                })
+            });
+            alert('Track added!');
+            fetchTracks();
+        }
+
+        async function fetchJudgeSubmissions() {
+            const res = await fetch(`http://localhost:3000/api/submissions/${currentEventId}`);
+            const subs = await res.json();
+            document.getElementById('judge-submissions-list').innerHTML = subs.length ? subs.map(sub => `
+                <div class="sub-box">
+                    <h4>${sub.teamName}</h4>
+                    <p>Stack: ${sub.techStack}</p>
+                    <p><a href="${sub.githubUrl}" target="_blank">GitHub</a> | <a href="${sub.demoUrl}" target="_blank">Demo</a></p>
+                    <div class="score-inputs" style="margin-top:10px;">
+                        <input type="number" id="innova-${sub.id}" placeholder="Innovation (0-10)" min="0" max="10">
+                        <input type="number" id="exec-${sub.id}" placeholder="Execution (0-10)" min="0" max="10">
+                        <button class="btn-sm" onclick="submitScore(${sub.id})">Save Score</button>
+                    </div>
+                </div>
+            `).join('') : '<p class="empty">No submissions to judge.</p>';
+        }
+
+        async function submitScore(subId) {
+            const innovation = document.getElementById(`innova-${subId}`).value;
+            const execution = document.getElementById(`exec-${subId}`).value;
+            await fetch('http://localhost:3000/api/judge/score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ submissionId: subId, judgeEmail: currentUser.email, innovation, execution })
+            });
+            alert('Score recorded!');
+            fetchLeaderboard();
+        }
+    </script>
+</body>
+</html>
